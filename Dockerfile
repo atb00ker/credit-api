@@ -14,7 +14,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     -o /out/creditapi ./src/cmd/creditapi
 
 # --- Claude Code CLI (native binary, checksum verified) -----------------------
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS claude
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS claude
 ARG TARGETARCH
 # An exact version (pinned for repeatable builds), "stable" or "latest".
 ARG CLAUDE_VERSION=2.1.325
@@ -25,7 +25,7 @@ COPY scripts/install-claude.sh /usr/local/bin/install-claude.sh
 RUN TARGETARCH=$TARGETARCH bash /usr/local/bin/install-claude.sh "$CLAUDE_VERSION" /usr/local/bin/claude
 
 # --- Cursor CLI (cursor-agent, the package https://cursor.com/install uses) ----
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS cursor
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS cursor
 ARG TARGETARCH
 # An exact version with a checksum in scripts/cursor-checksums.txt, or "none"
 # for an image without Cursor support (about 540 MB smaller). "latest" needs
@@ -41,7 +41,7 @@ RUN TARGETARCH=$TARGETARCH CURSOR_ALLOW_UNVERIFIED=$CURSOR_ALLOW_UNVERIFIED \
     /usr/local/share/install/cursor-checksums.txt
 
 # --- Runtime -------------------------------------------------------------------
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates tini \
  && rm -rf /var/lib/apt/lists/* \
