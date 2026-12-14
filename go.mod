@@ -4,7 +4,7 @@ go 1.26.11
 
 require (
 	github.com/creack/pty v1.1.24
-	golang.org/x/image v0.48.0
+	golang.org/x/image v0.49.0
 )
 
 require github.com/joho/godotenv v1.5.1
