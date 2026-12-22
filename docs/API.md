@@ -29,9 +29,7 @@ Send a virtual key created at `/admin`:
 Authorization: Bearer sk-credit-...
 ```
 
-`X-Api-Key: sk-credit-...` and `Api-Key: sk-credit-...` work too. Keys created
-before the rename (`sk-cmta-...`) keep working. Missing,
-unknown or disabled keys get `401` with code `invalid_api_key`.
+`X-Api-Key: sk-credit-...` and `Api-Key: sk-credit-...` work too. Missing, unknown or disabled keys get `401` with code `invalid_api_key`.
 
 ### Endpoints
 

@@ -38,9 +38,8 @@ type Server struct {
 	handler http.Handler
 }
 
-// New builds the server: data directories, key store, subscriptions (with a
-// first-run migration from the single-subscription layout), the MCP bridge
-// for client tools, the Claude and Cursor backends and all HTTP routes.
+// New builds the server: data directories, key store, subscriptions,
+// the MCP bridge for client tools, the Claude and Cursor backends and all HTTP routes.
 func New(cfg *config.Config, version string) (*Server, error) {
 	logging.RegisterSecret(cfg.AdminPassword)
 	workDir := filepath.Join(cfg.DataDir, "workspace")
@@ -79,12 +78,7 @@ func New(cfg *config.Config, version string) (*Server, error) {
 		for _, k := range ks.List() {
 			keyIDs = append(keyIDs, k.ID)
 		}
-		if err := subs.Bootstrap(subscriptions.Migration{
-			KeyIDs:      keyIDs,
-			LegacyToken: filepath.Join(cfg.DataDir, "claude-oauth-token"),
-			LegacyHome:  filepath.Join(cfg.DataDir, "claude-home"),
-			CursorEnv:   os.Getenv("CURSOR_API_KEY") != "",
-		}); err != nil {
+		if err := subs.Bootstrap(keyIDs); err != nil {
 			_ = bridge.Close()
 			return nil, fmt.Errorf("create first subscriptions: %w", err)
 		}

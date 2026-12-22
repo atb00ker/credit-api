@@ -69,23 +69,6 @@ func TestStoreLifecycle(t *testing.T) {
 	}
 }
 
-func TestLegacyPrefixStillAuthenticates(t *testing.T) {
-	s, err := Open(filepath.Join(t.TempDir(), "keys.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	legacy := LegacyKeyPrefix + "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdefg"
-	k := &Key{ID: "legacy01", Name: "old", Hash: hashKey(legacy)}
-	s.keys[k.ID] = k
-	s.byHash[k.Hash] = k
-	if got := s.Authenticate(legacy); got == nil || got.ID != "legacy01" {
-		t.Fatal("legacy sk-cmta- key should still authenticate")
-	}
-	if s.Authenticate("sk-other-"+legacy) != nil {
-		t.Fatal("unknown prefix accepted")
-	}
-}
-
 func TestConcurrentUsageAndFlush(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "keys.json")
 	s, _ := Open(path)

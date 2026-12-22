@@ -2,7 +2,6 @@ package subscriptions
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -187,60 +186,22 @@ func (m *Manager) ProbeModel(b agent.Backend) string {
 	return b.DefaultModel()
 }
 
-// Migration describes what an older single-subscription install had.
-type Migration struct {
-	KeyIDs []string
-	// LegacyToken and LegacyHome are the old claude-oauth-token file and
-	// claude-home directory.
-	LegacyToken string
-	LegacyHome  string
-	// ClaudeEnv and CursorEnv report whether CLAUDE_CODE_OAUTH_TOKEN and
-	// CURSOR_API_KEY are set.
-	ClaudeEnv bool
-	CursorEnv bool
-}
-
-// Bootstrap creates the first subscriptions for a new store: always one for
-// Claude (taking over an older install's token and CLI home), and one for
-// Cursor when CURSOR_API_KEY is set. Existing keys get access to both.
-func (m *Manager) Bootstrap(mig Migration) error {
+// Bootstrap creates the first subscriptions for a new store: one for Claude,
+// and one for Cursor when CURSOR_API_KEY is set. Existing keys get access to
+// both.
+func (m *Manager) Bootstrap(keyIDs []string) error {
 	if _, ok := m.backends[agent.ProviderClaude]; ok {
-		sub, err := m.Store.Create("Claude", agent.ProviderClaude, mig.KeyIDs, "CLAUDE_CODE_OAUTH_TOKEN")
-		if err != nil {
-			return err
-		}
-		dir := m.dir(sub.ID)
-		if err := os.MkdirAll(dir, 0o700); err != nil {
-			return err
-		}
-		if mig.LegacyToken != "" {
-			if err := moveIfExists(mig.LegacyToken, filepath.Join(dir, "credential")); err != nil {
-				return err
-			}
-		}
-		if mig.LegacyHome != "" {
-			if err := moveIfExists(mig.LegacyHome, filepath.Join(dir, "home")); err != nil {
-				return err
-			}
-		}
-	}
-	if _, ok := m.backends[agent.ProviderCursor]; ok && mig.CursorEnv {
-		if _, err := m.Store.Create("Cursor", agent.ProviderCursor, mig.KeyIDs, "CURSOR_API_KEY"); err != nil {
+		if _, err := m.Store.Create("Claude", agent.ProviderClaude, keyIDs, "CLAUDE_CODE_OAUTH_TOKEN"); err != nil {
 			return err
 		}
 	}
-	slog.Info(logging.Event("subscription", "bootstrap", "succeeded"), slog.Int("keys", len(mig.KeyIDs)))
+	if _, ok := m.backends[agent.ProviderCursor]; ok && os.Getenv("CURSOR_API_KEY") != "" {
+		if _, err := m.Store.Create("Cursor", agent.ProviderCursor, keyIDs, "CURSOR_API_KEY"); err != nil {
+			return err
+		}
+	}
+	slog.Info(logging.Event("subscription", "bootstrap", "succeeded"), slog.Int("keys", len(keyIDs)))
 	return nil
-}
-
-func moveIfExists(from, to string) error {
-	if _, err := os.Stat(from); errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-	if _, err := os.Stat(to); err == nil {
-		return nil
-	}
-	return os.Rename(from, to)
 }
 
 // --- routing ----------------------------------------------------------------------

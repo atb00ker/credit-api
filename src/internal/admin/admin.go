@@ -183,12 +183,32 @@ func (a *Admin) passwordOK(p string) bool {
 }
 
 // Authorized reports whether the request carries a valid admin session or
-// the admin password as a bearer token. It does not count failures.
+// the admin password as a bearer token. A wrong password counts towards the
+// lockout, so a public route cannot be used to guess it.
 func (a *Admin) Authorized(r *http.Request) bool {
 	if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
-		return a.passwordOK(strings.TrimSpace(bearer))
+		return a.checkBearer(r, bearer) == nil
 	}
 	return a.validCookie(r)
+}
+
+var (
+	errLockedOut     = errors.New("too many failed attempts, wait a few minutes")
+	errWrongPassword = errors.New("invalid admin password")
+)
+
+// checkBearer checks the admin password sent as a bearer token and records a
+// failure for the client address.
+func (a *Admin) checkBearer(r *http.Request, bearer string) error {
+	ip := a.clientKey(r)
+	if a.limiter.blocked(ip) {
+		return errLockedOut
+	}
+	if !a.passwordOK(strings.TrimSpace(bearer)) {
+		a.limiter.fail(ip)
+		return errWrongPassword
+	}
+	return nil
 }
 
 // secure reports whether cookies should be marked Secure: the request came
@@ -224,17 +244,14 @@ func (a *Admin) require(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
-			ip := a.clientKey(r)
-			if a.limiter.blocked(ip) {
-				jsonError(w, http.StatusTooManyRequests, "too many failed attempts, wait a few minutes")
-				return
+			switch err := a.checkBearer(r, bearer); {
+			case errors.Is(err, errLockedOut):
+				jsonError(w, http.StatusTooManyRequests, err.Error())
+			case err != nil:
+				jsonError(w, http.StatusUnauthorized, err.Error())
+			default:
+				next(w, r)
 			}
-			if !a.passwordOK(strings.TrimSpace(bearer)) {
-				a.limiter.fail(ip)
-				jsonError(w, http.StatusUnauthorized, "invalid admin password")
-				return
-			}
-			next(w, r)
 			return
 		}
 		if !a.validCookie(r) {
@@ -256,7 +273,7 @@ func (a *Admin) createSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.limiter.blocked(ip) {
-		jsonError(w, http.StatusTooManyRequests, "too many failed attempts, wait a few minutes")
+		jsonError(w, http.StatusTooManyRequests, errLockedOut.Error())
 		return
 	}
 	var body struct {
