@@ -133,12 +133,11 @@ func TestRunServesAndShutsDown(t *testing.T) {
 	}
 }
 
-func TestFirstStartMigratesSingleSubscriptionInstall(t *testing.T) {
+func TestFirstStartCreatesSubscriptions(t *testing.T) {
 	quietLogs(t)
 	cfg := testConfig(t)
 	t.Setenv("CURSOR_API_KEY", fakecursor.ValidKey)
-	_ = os.MkdirAll(filepath.Join(cfg.DataDir, "claude-home", ".claude"), 0o700)
-	_ = os.WriteFile(filepath.Join(cfg.DataDir, "claude-oauth-token"), []byte(fakeclaude.ValidToken+"\n"), 0o600)
+	_ = os.MkdirAll(cfg.DataDir, 0o700)
 	_ = os.WriteFile(filepath.Join(cfg.DataDir, "keys.json"),
 		[]byte(`{"keys":[{"id":"k1","name":"old","hash":"x","hint":"sk-credit-…abcd","created_at":"2026-01-01T00:00:00Z"}]}`), 0o600)
 	s, err := New(cfg, "test")
@@ -154,10 +153,6 @@ func TestFirstStartMigratesSingleSubscriptionInstall(t *testing.T) {
 		if !sub.HasKey("k1") {
 			t.Fatalf("existing key not granted %+v", sub)
 		}
-	}
-	acc, _, _ := s.Subs.Account(list[0])
-	if tok, src := acc.Tokens.Token(); tok != fakeclaude.ValidToken || src != "login" {
-		t.Fatalf("token %q %q", tok, src)
 	}
 	cur, _, _ := s.Subs.Account(list[1])
 	if tok, src := cur.Tokens.Token(); tok != fakecursor.ValidKey || src != "env" {

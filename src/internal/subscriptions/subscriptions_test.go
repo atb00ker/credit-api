@@ -361,16 +361,13 @@ func TestAccountsAndDelete(t *testing.T) {
 	_ = subs
 }
 
-func TestBootstrapMigratesLegacyInstall(t *testing.T) {
+func TestBootstrapGrantsExistingKeys(t *testing.T) {
+	t.Setenv("CURSOR_API_KEY", "cursor-key")
 	dir := t.TempDir()
-	legacyToken := filepath.Join(dir, "claude-oauth-token")
-	legacyHome := filepath.Join(dir, "claude-home")
-	_ = os.WriteFile(legacyToken, []byte("sk-ant-oat01-legacy\n"), 0o600)
-	_ = os.MkdirAll(filepath.Join(legacyHome, ".claude"), 0o700)
 	st, _, _ := OpenStore(filepath.Join(dir, "subscriptions.json"))
 	m := NewManager(dir, st, &agent.EnvBuilder{}, Routing{},
 		&stub{"claude", []string{"sonnet"}}, &stub{"cursor", []string{"auto"}})
-	if err := m.Bootstrap(Migration{KeyIDs: []string{"k1", "k2"}, LegacyToken: legacyToken, LegacyHome: legacyHome, CursorEnv: true}); err != nil {
+	if err := m.Bootstrap([]string{"k1", "k2"}); err != nil {
 		t.Fatal(err)
 	}
 	list := st.List()
@@ -381,23 +378,14 @@ func TestBootstrapMigratesLegacyInstall(t *testing.T) {
 	if !slices.Equal(list[0].Keys, []string{"k1", "k2"}) || !slices.Equal(list[1].Keys, []string{"k1", "k2"}) {
 		t.Fatalf("keys %+v", list)
 	}
-	acc, _, _ := m.Account(list[0])
-	if tok, src := acc.Tokens.Token(); tok != "sk-ant-oat01-legacy" || src != "login" {
-		t.Fatalf("legacy token %q %q", tok, src)
-	}
-	if _, err := os.Stat(filepath.Join(acc.Home, ".claude")); err != nil {
-		t.Fatal("legacy CLI home not moved")
-	}
-	if _, err := os.Stat(legacyToken); !os.IsNotExist(err) {
-		t.Fatal("legacy token file left behind")
-	}
 }
 
 func TestBootstrapFreshInstall(t *testing.T) {
+	t.Setenv("CURSOR_API_KEY", "")
 	dir := t.TempDir()
 	st, _, _ := OpenStore(filepath.Join(dir, "subscriptions.json"))
 	m := NewManager(dir, st, &agent.EnvBuilder{}, Routing{}, &stub{"claude", []string{"sonnet"}}, &stub{"cursor", []string{"auto"}})
-	if err := m.Bootstrap(Migration{}); err != nil {
+	if err := m.Bootstrap(nil); err != nil {
 		t.Fatal(err)
 	}
 	if list := st.List(); len(list) != 1 || list[0].Name != "Claude" || len(list[0].Keys) != 0 {

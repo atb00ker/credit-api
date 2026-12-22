@@ -31,7 +31,7 @@ make lint       # staticcheck and govulncheck (also a CI job, and weekly)
   MCP bridge, PTY login, credential store); `agent/claude` and `agent/cursor`
   are the backends.
 - `src/internal/subscriptions`: subscription store, per-key grants, routing
-  (`Candidates`), per-subscription accounts and first-start migration.
+  (`Candidates`), per-subscription accounts and the first subscriptions.
 - `src/internal/{admin,config,keys,logging,openai,server}`: the rest of the application.
   `openai/anthropic.go` translates Anthropic requests into the OpenAI shape
   and writes Anthropic responses; both dialects share `serveChat` and differ

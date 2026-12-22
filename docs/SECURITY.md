@@ -84,7 +84,8 @@ your own account before relying on it.
   `TRUSTED_PROXIES`, so a client cannot pretend to be someone else.
 - The server refuses to start with the example `ADMIN_PASSWORD`.
 - Sign-in links are shown only when they point to the provider's own site.
-- `/healthz` lists subscription names only to the admin.
+- `/healthz` lists subscription names only to the admin. Wrong passwords sent
+  there count towards the same lockout.
 
 ## Outbound Requests
 

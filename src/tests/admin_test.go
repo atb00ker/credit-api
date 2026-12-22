@@ -182,6 +182,22 @@ func TestAdminLockout(t *testing.T) {
 	}
 }
 
+func TestHealthCountsWrongPasswords(t *testing.T) {
+	s := support.NewServer(t, support.Options{})
+	for range 10 {
+		if _, out := s.Do("GET", "/healthz", nil, map[string]string{"Authorization": "Bearer wrong-password"}); out["subscriptions"] != nil {
+			t.Fatal("wrong password listed subscriptions")
+		}
+	}
+	admin := map[string]string{"Authorization": "Bearer " + support.AdminPassword}
+	if resp, out := s.Do("GET", "/healthz", nil, admin); resp.StatusCode != 200 || out["subscriptions"] != nil {
+		t.Fatalf("health must stay up without confirming the password: %d %v", resp.StatusCode, out)
+	}
+	if resp, _ := s.Do("GET", "/admin/api/keys", nil, admin); resp.StatusCode != 429 {
+		t.Fatalf("failures on /healthz must lock out: %d", resp.StatusCode)
+	}
+}
+
 func TestPagesAndHeaders(t *testing.T) {
 	s := support.NewServer(t, support.Options{})
 	for _, p := range []string{"/admin", "/login"} {

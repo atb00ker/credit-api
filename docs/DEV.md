@@ -139,9 +139,8 @@ skips a subscription whose login is known to be broken and records success,
 failure and login state.
 
 On the first start (no `subscriptions.json`), `Manager.Bootstrap` creates a
-`Claude` subscription that takes over an older install's `claude-oauth-token`
-and `claude-home`, plus a `Cursor` one when `CURSOR_API_KEY` is set, and grants
-both to every existing key.
+`Claude` subscription, plus a `Cursor` one when `CURSOR_API_KEY` is set, and
+grants both to every existing key.
 
 ### Claude Completions
 
@@ -321,7 +320,7 @@ uploads them. When you change the API, update the matching `.bru` files.
 Logs are JSON lines on stdout. `LOG_LEVEL` is `debug`, `info` (default), `warn`
 or `error`. A redacting handler drops sensitive attributes (`token`, `api_key`,
 `authorization`, `credential`, `code`, `prompt`, `content`, ...) and masks `sk-ant-...` and
-`sk-credit-...` (and legacy `sk-cmta-...`) strings anywhere. Never log tokens, keys, the admin password,
+`sk-credit-...` strings anywhere. Never log tokens, keys, the admin password,
 sign-in codes, prompts or responses.
 
 `message` is a stable event ID, not a sentence:

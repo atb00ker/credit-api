@@ -22,10 +22,6 @@ import (
 // KeyPrefix is prepended to every generated key so they are easy to spot.
 const KeyPrefix = "sk-credit-"
 
-// LegacyKeyPrefix marks keys created before the project was renamed; they
-// keep working.
-const LegacyKeyPrefix = "sk-cmta-"
-
 // Key is a virtual API key record. The secret itself is never stored.
 type Key struct {
 	ID           string     `json:"id"`
@@ -128,7 +124,7 @@ func (s *Store) Create(name string) (*Key, string, error) {
 
 // Authenticate returns a copy of the key record matching secret, or nil.
 func (s *Store) Authenticate(secret string) *Key {
-	if !strings.HasPrefix(secret, KeyPrefix) && !strings.HasPrefix(secret, LegacyKeyPrefix) {
+	if !strings.HasPrefix(secret, KeyPrefix) {
 		return nil
 	}
 	h := hashKey(secret)
