@@ -54,6 +54,7 @@ Working on the codebase?
 
 - See [DEV.md](./docs/DEV.md) for setup, commands, tests and architecture.
 - See [API.md](./docs/API.md), [ENVIRONMENT.md](./docs/ENVIRONMENT.md) and [SECURITY.md](./docs/SECURITY.md) for reference.
+- See [SERVER-DATA.md](./docs/SERVER-DATA.md) for every field that the server stores.
 - See [CLAUDE.md](./CLAUDE.md) for AI assistants.
 
 ## Good to Know
